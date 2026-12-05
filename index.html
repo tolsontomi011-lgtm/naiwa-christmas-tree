@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎄 3D 奶蛙圣诞树 · 别碰本尊圣诞树！</title>
+  <meta name="description" content="一棵会发光、会下雪、会放电的 3D 奶蛙圣诞树，送你一份清澈呆萌的圣诞祝福！" />
+  <meta property="og:title" content="🎄 送你一棵 3D 奶蛙圣诞树！" />
+  <meta property="og:description" content="点开看360°旋转的黄色绿眼奶蛙本尊圣诞树，还能听音乐、放雷电烟花！" />
+  <meta property="og:image" content="./assets/naiwa_boss.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070d17;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: #fff;
+      user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Top greeting banner */
+    .top-banner {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      text-align: center;
+      pointer-events: none;
+      width: min(92vw, 460px);
+    }
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(15, 22, 36, 0.55);
+      border: 1px solid rgba(255, 232, 130, 0.35);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: 12px;
+      color: #ffe97d;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
+    }
+    .main-title {
+      margin-top: 8px;
+      font-size: clamp(20px, 5.2vw, 28px);
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff9d6 0%, #ffe14d 45%, #a8ff78 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 28px rgba(255, 225, 77, 0.25);
+      letter-spacing: 1px;
+    }
+    .sub-msg {
+      margin-top: 4px;
+      font-size: 13px;
+      color: rgba(255, 250, 230, 0.85);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+      line-height: 1.45;
+    }
+
+    /* Right floating action buttons */
+    .side-actions {
+      position: fixed;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 20, 34, 0.58);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #fff;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+    }
+    .icon-btn:active { transform: scale(0.9); }
+    .icon-btn.active {
+      border-color: #ffe14d;
+      background: rgba(255, 225, 77, 0.22);
+      box-shadow: 0 0 18px rgba(255, 225, 77, 0.45);
+    }
+
+    /* Bottom controls dock */
+    .bottom-dock {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: min(94vw, 480px);
+    }
+    .toast-bar {
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(14, 18, 28, 0.78);
+      border: 1px solid rgba(255, 225, 77, 0.35);
+      color: #fff4a3;
+      font-size: 12.5px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      pointer-events: none;
+      text-align: center;
+    }
+    .toast-bar.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .dock-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      border-radius: 20px;
+      background: rgba(12, 18, 30, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+    .pill-btn {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f5f7ff;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .pill-btn:active { transform: scale(0.94); }
+    .pill-btn.active {
+      background: linear-gradient(135deg, #ffe14d, #9ef01a);
+      color: #151b0e;
+      border-color: transparent;
+      box-shadow: 0 0 16px rgba(255, 225, 77, 0.45);
+    }
+    .pill-btn.primary {
+      background: linear-gradient(135deg, #ff5c8a, #ff9e44);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 0 16px rgba(255, 92, 138, 0.4);
+    }
+    .hint-text {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.55);
+      letter-spacing: 0.4px;
+    }
+
+    /* Share / Customize Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 8, 16, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: min(92vw, 380px);
+      border-radius: 22px;
+      background: linear-gradient(160deg, rgba(24, 30, 48, 0.96), rgba(14, 18, 30, 0.98));
+      border: 1px solid rgba(255, 225, 77, 0.28);
+      padding: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    }
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffe875;
+      margin-bottom: 4px;
+    }
+    .modal-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.65);
+      margin-bottom: 14px;
+    }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.8);
+      margin-bottom: 5px;
+    }
+    .field input, .field textarea {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      outline: none;
+      font-family: inherit;
+    }
+    .field input:focus, .field textarea:focus {
+      border-color: #ffe14d;
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .modal-actions button {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: none;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-cancel {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+    .btn-copy {
+      background: linear-gradient(135deg, #ffe14d, #9ef01a);
+      color: #141a0d;
+    }
+    .share-url-preview {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.35);
+      font-size: 11px;
+      color: #b9f5a4;
+      word-break: break-all;
+      display: none;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top greeting -->
+  <div class="top-banner">
+    <div class="badge-pill" id="fromBadge">🐸 3D 奶蛙圣诞限定</div>
+    <h1 class="main-title" id="greetingTitle">Merry Christmas</h1>
+    <p class="sub-msg" id="greetingMsg">本尊奶蛙携满树星光与好运，祝你圣诞快乐！</p>
+  </div>
+
+  <!-- Side quick buttons -->
+  <div class="side-actions">
+    <button class="icon-btn" id="musicBtn" title="开关圣诞八音盒">🎵</button>
+    <button class="icon-btn" id="partyBtn" title="本尊放电蹦迪">⚡</button>
+    <button class="icon-btn" id="shareBtn" title="定制转发链接">🎁</button>
+  </div>
+
+  <!-- Bottom dock -->
+  <div class="bottom-dock">
+    <div class="toast-bar" id="toast">⚡ 别碰本尊圣诞树！圣诞快乐！</div>
+    <div class="dock-row">
+      <button class="pill-btn active" data-theme="classic">🎄 圣诞奶蛙</button>
+      <button class="pill-btn" data-theme="magic">⚡ 雷电魔法阵</button>
+      <button class="pill-btn" data-theme="gold">💛 纯血奶黄</button>
+      <button class="pill-btn primary" id="openShareDock">💌 转发给好友</button>
+    </div>
+    <div class="hint-text">单指拖动360°旋转 · 双指缩放 · 点击树身触发本尊雷电烟花</div>
+  </div>
+
+  <!-- Customize & Share Modal -->
+  <div class="modal-backdrop" id="shareModal">
+    <div class="modal-card">
+      <div class="modal-title">🎁 定制你的专属奶蛙圣诞树</div>
+      <div class="modal-sub">填上好友名字和祝福语，生成专属链接直接转发微信/QQ～</div>
+      <div class="field">
+        <label>送给谁（TA 的名字）</label>
+        <input id="inputTo" type="text" maxlength="16" placeholder="比如：小王 / 宝子 / 全体群友" />
+      </div>
+      <div class="field">
+        <label>谁送的（你的落款，可选）</label>
+        <input id="inputFrom" type="text" maxlength="16" placeholder="比如：你的好大儿 / 奶蛙本尊" />
+      </div>
+      <div class="field">
+        <label>圣诞祝福语</label>
+        <textarea id="inputMsg" rows="2" maxlength="60" placeholder="本尊奶蛙携满树星光与好运，祝你圣诞快乐！"></textarea>
+      </div>
+      <div class="share-url-preview" id="urlPreview"></div>
+      <div class="modal-actions">
+        <button class="btn-cancel" id="closeModal">先不发</button>
+        <button class="btn-copy" id="copyLinkBtn">✨ 生成并复制链接</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // 1. Parse URL params for personalized greetings
+    const params = new URLSearchParams(window.location.search);
+    const paramTo = params.get('to');
+    const paramFrom = params.get('from');
+    const paramMsg = params.get('msg');
+    const paramTheme = params.get('theme');
+
+    const greetingTitle = document.getElementById('greetingTitle');
+    const greetingMsg = document.getElementById('greetingMsg');
+    const fromBadge = document.getElementById('fromBadge');
+
+    if (paramTo) {
+      greetingTitle.textContent = `致 ${paramTo} · 圣诞快乐`;
+      document.title = `🎄 送给${paramTo}的 3D 奶蛙圣诞树！`;
+    }
+    if (paramFrom) {
+      fromBadge.textContent = `🐸 来自 ${paramFrom} 的 3D 奶蛙圣诞树`;
+    }
+    if (paramMsg) {
+      greetingMsg.textContent = paramMsg;
+    }
+
+    // 2. Scene, Camera, Renderer
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x071210, 0.032);
+
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 3.6, 13.8);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 2.3, 0);
+    controls.minDistance = 6.5;
+    controls.maxDistance = 22;
+    controls.maxPolarAngle = Math.PI * 0.56;
+    controls.minPolarAngle = Math.PI * 0.16;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 1.15;
+
+    // 3. Lighting
+    const ambientLight = new THREE.AmbientLight(0xdff5ff, 0.75);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff4d6, 1.55);
+    keyLight.position.set(6, 12, 8);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0x9ef01a, 2.2, 18);
+    rimLight.position.set(-5, 6, -5);
+    scene.add(rimLight);
+
+    const topGlowLight = new THREE.PointLight(0xffe14d, 2.8, 12);
+    topGlowLight.position.set(0, 6.4, 0.5);
+    scene.add(topGlowLight);
+
+    // 4. Procedural Glow Texture for particles
+    function createGlowTexture(inner = '#ffffff', mid = 'rgba(255,255,255,0.45)') {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+      grad.addColorStop(0, inner);
+      grad.addColorStop(0.35, mid);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 64, 64);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+    const glowTex = createGlowTexture();
+
+    // 5. Rotating 3D Magic Circle Rune Texture (for floor & boss halo)
+    function createMagicCircleTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      g.translate(256, 256);
+      g.strokeStyle = 'rgba(255, 240, 165, 0.9)';
+      g.shadowColor = '#c77dff';
+      g.shadowBlur = 12;
+
+      g.lineWidth = 4;
+      g.beginPath(); g.arc(0, 0, 232, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 2.5;
+      g.beginPath(); g.arc(0, 0, 210, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(0, 0, 145, 0, Math.PI * 2); g.stroke();
+
+      // Hexagram
+      for (let k = 0; k < 2; k++) {
+        g.beginPath();
+        for (let i = 0; i < 3; i++) {
+          const a = (i * 2 * Math.PI) / 3 + (k * Math.PI) / 3;
+          const x = Math.cos(a) * 208, y = Math.sin(a) * 208;
+          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.closePath();
+        g.stroke();
+      }
+      // Rune ticks around outer ring
+      for (let i = 0; i < 36; i++) {
+        const a = (i / 36) * Math.PI * 2;
+        g.beginPath();
+        g.moveTo(Math.cos(a) * 212, Math.sin(a) * 212);
+        g.lineTo(Math.cos(a) * 230, Math.sin(a) * 230);
+        g.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+    const magicTex = createMagicCircleTexture();
+
+    // Master Tree Group
+    const treeGroup = new THREE.Group();
+    scene.add(treeGroup);
+
+    // Snowy floor + rotating magic circle
+    const floorGeo = new THREE.CircleGeometry(6.8, 64);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x16242b,
+      roughness: 0.85,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.85
+    });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -1.6;
+    treeGroup.add(floor);
+
+    const floorMagicMat = new THREE.MeshBasicMaterial({
+      map: magicTex,
+      transparent: true,
+      opacity: 0.48,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      color: 0xffe484
+    });
+    const floorMagic = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 8.6), floorMagicMat);
+    floorMagic.rotation.x = -Math.PI / 2;
+    floorMagic.position.y = -1.56;
+    treeGroup.add(floorMagic);
+
+    // Trunk
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.62, 1.8, 16),
+      new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 })
+    );
+    trunk.position.y = -0.8;
+    treeGroup.add(trunk);
+
+    // 6. Volumetric 3D Particle Christmas Tree (2,600 shimmering particles)
+    const TREE_PARTICLES = 2600;
+    const treePos = new Float32Array(TREE_PARTICLES * 3);
+    const treeColors = new Float32Array(TREE_PARTICLES * 3);
+    const treeBaseH = new Float32Array(TREE_PARTICLES);
+
+    for (let i = 0; i < TREE_PARTICLES; i++) {
+      const t = Math.pow(Math.random(), 0.78); // denser near bottom
+      const y = -0.6 + (1 - t) * 6.0; // -0.6 to +5.4
+      const tierWave = Math.sin(t * Math.PI * 7) * 0.16;
+      const maxR = (0.18 + t * 2.85) + tierWave;
+      const r = maxR * (0.35 + 0.65 * Math.pow(Math.random(), 0.45));
+      const angle = Math.random() * Math.PI * 2;
+
+      treePos[i * 3] = Math.cos(angle) * r;
+      treePos[i * 3 + 1] = y;
+      treePos[i * 3 + 2] = Math.sin(angle) * r;
+      treeBaseH[i] = 1 - t;
+    }
+    const treeGeo = new THREE.BufferGeometry();
+    treeGeo.setAttribute('position', new THREE.BufferAttribute(treePos, 3));
+    treeGeo.setAttribute('color', new THREE.BufferAttribute(treeColors, 3));
+
+    const treeMat = new THREE.PointsMaterial({
+      size: 0.28,
+      map: glowTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const particleTree = new THREE.Points(treeGeo, treeMat);
+    treeGroup.add(particleTree);
+
+    // Spiral Golden Fairy Ribbon Lights (360 bright spiral particles)
+    const RIBBON_COUNT = 360;
+    const ribPos = new Float32Array(RIBBON_COUNT * 3);
+    const ribColors = new Float32Array(RIBBON_COUNT * 3);
+    for (let i = 0; i < RIBBON_COUNT; i++) {
+      const f = i / RIBBON_COUNT;
+      const y = -0.5 + f * 5.85;
+      const r = (1 - f) * 2.95 + 0.25;
+      const a = f * Math.PI * 13;
+      ribPos[i * 3] = Math.cos(a) * r;
+      ribPos[i * 3 + 1] = y;
+      ribPos[i * 3 + 2] = Math.sin(a) * r;
+    }
+    const ribGeo = new THREE.BufferGeometry();
+    ribGeo.setAttribute('position', new THREE.BufferAttribute(ribPos, 3));
+    ribGeo.setAttribute('color', new THREE.BufferAttribute(ribColors, 3));
+    const ribMat = new THREE.PointsMaterial({
+      size: 0.34,
+      map: glowTex,
+      vertexColors: true,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const ribbonPoints = new THREE.Points(ribGeo, ribMat);
+    treeGroup.add(ribbonPoints);
+
+    // 7. 3D Glossy Baubles & Gift Boxes
+    const baubles = [];
+    const baubleGeo = new THREE.SphereGeometry(0.19, 20, 20);
+    const baublePalette = [0xff4d6d, 0xffd166, 0x9ef01a, 0xffffff, 0x4cc9f0];
+    for (let i = 0; i < 36; i++) {
+      const f = 0.08 + (i / 36) * 0.84;
+      const y = -0.4 + f * 5.3;
+      const r = (1 - f) * 2.8 + 0.22;
+      const a = i * 2.39996 + 0.5;
+      const mat = new THREE.MeshStandardMaterial({
+        color: baublePalette[i % baublePalette.length],
+        metalness: 0.65,
+        roughness: 0.18,
+        emissive: baublePalette[i % baublePalette.length],
+        emissiveIntensity: 0.22
+      });
+      const m = new THREE.Mesh(baubleGeo, mat);
+      m.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+      treeGroup.add(m);
+      baubles.push(m);
+    }
+
+    // Gift boxes around base
+    const giftColors = [0xff4d6d, 0xffd166, 0x70e000, 0x9d4edd, 0x4cc9f0];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.3;
+      const dist = 1.6 + (i % 2) * 0.75;
+      const s = 0.45 + (i % 3) * 0.15;
+      const g = new THREE.Group();
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(s, s * 0.85, s),
+        new THREE.MeshStandardMaterial({ color: giftColors[i % giftColors.length], roughness: 0.35, metalness: 0.15 })
+      );
+      const rib1 = new THREE.Mesh(
+        new THREE.BoxGeometry(s * 1.04, s * 0.88, s * 0.18),
+        new THREE.MeshStandardMaterial({ color: 0xfff3b0, roughness: 0.3, metalness: 0.4 })
+      );
+      const rib2 = new THREE.Mesh(
+        new THREE.BoxGeometry(s * 0.18, s * 0.88, s * 1.04),
+        new THREE.MeshStandardMaterial({ color: 0xfff3b0, roughness: 0.3, metalness: 0.4 })
+      );
+      g.add(box, rib1, rib2);
+      g.position.set(Math.cos(a) * dist, -1.58 + s * 0.43, Math.sin(a) * dist);
+      g.rotation.y = Math.random() * Math.PI;
+      treeGroup.add(g);
+    }
+
+    // 8. REAL 3D Sculpted Clay 奶蛙 Boss at the Tree Top! (梨形奶黄身体 + 米色肚皮 + 焦棕小手 + 宽距浅绿大眼 + 圣诞帽!)
+    function create3DBossNaiwa() {
+      const boss = new THREE.Group();
+
+      // Smooth pear/thumb-shaped body using LatheGeometry!
+      const pts = [
+        new THREE.Vector2(0.0, -0.82),
+        new THREE.Vector2(0.45, -0.78),
+        new THREE.Vector2(0.74, -0.52),
+        new THREE.Vector2(0.80, -0.15),
+        new THREE.Vector2(0.68, 0.25),
+        new THREE.Vector2(0.52, 0.62),
+        new THREE.Vector2(0.44, 0.92),
+        new THREE.Vector2(0.32, 1.12),
+        new THREE.Vector2(0.0, 1.18)
+      ];
+      const bodyGeo = new THREE.LatheGeometry(pts, 32);
+      const yellowMat = new THREE.MeshStandardMaterial({
+        color: 0xffe042,
+        roughness: 0.42,
+        metalness: 0.04,
+        emissive: 0x332800,
+        emissiveIntensity: 0.25
+      });
+      const body = new THREE.Mesh(bodyGeo, yellowMat);
+      boss.add(body);
+
+      // Cream oval belly patch
+      const bellyMat = new THREE.MeshStandardMaterial({ color: 0xf5e2c4, roughness: 0.5 });
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.64, 24, 24), bellyMat);
+      belly.scale.set(0.92, 0.88, 0.55);
+      belly.position.set(0, -0.22, 0.46);
+      boss.add(belly);
+
+      // Iconic wide-set protruding light-green eyes + huge black pupils!
+      const greenEyeMat = new THREE.MeshStandardMaterial({
+        color: 0x9cd67d,
+        roughness: 0.25,
+        emissive: 0x2e5c1a,
+        emissiveIntensity: 0.35
+      });
+      const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0b0e0a, roughness: 0.1 });
+      const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+      for (const side of [-1, 1]) {
+        const eyeGroup = new THREE.Group();
+        const iris = new THREE.Mesh(new THREE.SphereGeometry(0.145, 20, 20), greenEyeMat);
+        iris.scale.set(0.9, 1.05, 0.72);
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 16), pupilMat);
+        pupil.position.set(0, 0, 0.068);
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 10), glintMat);
+        glint.position.set(-0.035, 0.042, 0.138);
+        eyeGroup.add(iris, pupil, glint);
+        eyeGroup.position.set(side * 0.29, 0.88, 0.33);
+        eyeGroup.rotation.y = side * 0.38;
+        boss.add(eyeGroup);
+      }
+
+      // Deadpan thin mouth line
+      const mouthCurve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(-0.16, 0.66, 0.48),
+        new THREE.Vector3(0, 0.63, 0.52),
+        new THREE.Vector3(0.16, 0.66, 0.48)
+      );
+      const mouth = new THREE.Mesh(
+        new THREE.TubeGeometry(mouthCurve, 12, 0.016, 8, false),
+        new THREE.MeshBasicMaterial({ color: 0x6b4a1e })
+      );
+      boss.add(mouth);
+
+      // Chubby yellow arms + iconic brown hands!
+      const brownMat = new THREE.MeshStandardMaterial({ color: 0x6b4e35, roughness: 0.55 });
+      for (const side of [-1, 1]) {
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.42, 8, 14), yellowMat);
+        arm.position.set(side * 0.64, 0.08, 0.30);
+        arm.rotation.z = side * 0.92;
+        arm.rotation.x = 0.35;
+        boss.add(arm);
+
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 16), brownMat);
+        hand.position.set(side * 0.38, -0.05, 0.62);
+        boss.add(hand);
+      }
+
+      // Glowing golden Christmas Star held in front of his belly!
+      const starShape = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? 0.32 : 0.14;
+        const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+        if (i === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      starShape.closePath();
+      const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 2 });
+      starGeo.center();
+      const star = new THREE.Mesh(
+        starGeo,
+        new THREE.MeshStandardMaterial({ color: 0xffe14d, emissive: 0xffc300, emissiveIntensity: 0.9, metalness: 0.4, roughness: 0.2 })
+      );
+      star.position.set(0, -0.04, 0.74);
+      boss.add(star);
+
+      // Plush 3D Santa Hat perched on Boss Naiwa's smooth round head!
+      const hatGroup = new THREE.Group();
+      const hatRed = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.65 });
+      const hatWhite = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+      const brim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.09, 12, 24), hatWhite);
+      brim.rotation.x = Math.PI / 2;
+      hatGroup.add(brim);
+
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.72, 24), hatRed);
+      cone.position.set(0.06, 0.34, 0);
+      cone.rotation.z = -0.18;
+      hatGroup.add(cone);
+
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), hatWhite);
+      pom.position.set(0.19, 0.68, 0);
+      hatGroup.add(pom);
+
+      hatGroup.position.set(0, 1.08, 0.02);
+      hatGroup.rotation.z = -0.12;
+      boss.add(hatGroup);
+
+      // Back rotating magic halo behind Boss Naiwa
+      const haloMat = new THREE.MeshBasicMaterial({
+        map: magicTex,
+        transparent: true,
+        opacity: 0.75,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        color: 0xe0aaff
+      });
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), haloMat);
+      halo.position.set(0, 0.35, -0.65);
+      boss.add(halo);
+      boss.userData.halo = halo;
+      boss.userData.star = star;
+
+      return boss;
+    }
+
+    const bossNaiwa = create3DBossNaiwa();
+    bossNaiwa.position.set(0, 6.05, 0);
+    bossNaiwa.scale.setScalar(0.86);
+    treeGroup.add(bossNaiwa);
+
+    // 9. Real High-Res Cutout Naiwa Sprites hanging all around the 3D tree!
+    const texLoader = new THREE.TextureLoader();
+    const naiwaTextures = [
+      texLoader.load('./assets/naiwa_think.png'),
+      texLoader.load('./assets/naiwa_kungfu.png'),
+      texLoader.load('./assets/naiwa_boss.png')
+    ];
+    naiwaTextures.forEach(t => { t.colorSpace = THREE.SRGBColorSpace; });
+
+    const naiwaSprites = [];
+    const SPRITE_COUNT = 21;
+    for (let i = 0; i < SPRITE_COUNT; i++) {
+      const f = 0.10 + (i / SPRITE_COUNT) * 0.82;
+      const y = -0.35 + f * 5.2;
+      const r = (1 - f) * 2.85 + 0.45;
+      const angle = i * 2.39996;
+      const mat = new THREE.SpriteMaterial({
+        map: naiwaTextures[i % 3],
+        transparent: true,
+        depthTest: true
+      });
+      const sp = new THREE.Sprite(mat);
+      const sc = 0.85 + (1 - f) * 0.32;
+      sp.scale.set(sc, sc, 1);
+      sp.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+      sp.userData = { baseY: y, phase: Math.random() * Math.PI * 2, baseScale: sc };
+      treeGroup.add(sp);
+      naiwaSprites.push(sp);
+    }
+
+    // 10. 3D Falling Snowflakes (1,000 particles)
+    const SNOW_COUNT = 1000;
+    const snowPos = new Float32Array(SNOW_COUNT * 3);
+    const snowVel = new Float32Array(SNOW_COUNT);
+    for (let i = 0; i < SNOW_COUNT; i++) {
+      snowPos[i * 3] = (Math.random() - 0.5) * 26;
+      snowPos[i * 3 + 1] = Math.random() * 16 - 2;
+      snowPos[i * 3 + 2] = (Math.random() - 0.5) * 26;
+      snowVel[i] = 0.014 + Math.random() * 0.025;
+    }
+    const snowGeo = new THREE.BufferGeometry();
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+    const snowMat = new THREE.PointsMaterial({
+      size: 0.16,
+      map: glowTex,
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.82,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const snowSystem = new THREE.Points(snowGeo, snowMat);
+    scene.add(snowSystem);
+
+    // 11. 3D Lightning Bolts & Firework Bursts
+    const activeBolts = [];
+    const activeBursts = [];
+
+    function spawn3DLightning(targetVec) {
+      const start = new THREE.Vector3(0, 6.7, 0);
+      const pts = [start];
+      const segs = 8;
+      for (let i = 1; i < segs; i++) {
+        const t = i / segs;
+        const p = new THREE.Vector3().lerpVectors(start, targetVec, t);
+        p.x += (Math.random() - 0.5) * 0.9;
+        p.y += (Math.random() - 0.5) * 0.6;
+        p.z += (Math.random() - 0.5) * 0.9;
+        pts.push(p);
+      }
+      pts.push(targetVec.clone());
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({
+        color: Math.random() > 0.4 ? 0xfff5a8 : 0xe0aaff,
+        transparent: true,
+        opacity: 1.0,
+        blending: THREE.AdditiveBlending
+      });
+      const line = new THREE.Line(geo, mat);
+      scene.add(line);
+      activeBolts.push({ line, life: 1.0 });
+    }
+
+    function spawn3DBurst(origin) {
+      const count = 48;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const vels = [];
+      const palette = [new THREE.Color(0xffe14d), new THREE.Color(0x9ef01a), new THREE.Color(0xff70a6), new THREE.Color(0xffffff)];
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = origin.x;
+        pos[i * 3 + 1] = origin.y;
+        pos[i * 3 + 2] = origin.z;
+        const c = palette[i % palette.length];
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const spd = 0.06 + Math.random() * 0.12;
+        vels.push(new THREE.Vector3(Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd + 0.04, Math.sin(phi) * Math.sin(theta) * spd));
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const mat = new THREE.PointsMaterial({
+        size: 0.28,
+        map: glowTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const pts = new THREE.Points(geo, mat);
+      scene.add(pts);
+      activeBursts.push({ pts, vels, life: 1.0 });
+    }
+
+    // 12. Themes
+    const THEMES = {
+      classic: {
+        bg: 0x061411,
+        fog: 0x061411,
+        treePal: [0x2ecc71, 0x27ae60, 0x52b788, 0xffe14d, 0x9ef01a],
+        ribPal: [0xffe14d, 0xff595e, 0xffffff],
+        magicColor: 0xffe484,
+        rim: 0x9ef01a
+      },
+      magic: {
+        bg: 0x160f2e,
+        fog: 0x160f2e,
+        treePal: [0x9d4edd, 0x5a189a, 0x4cc9f0, 0xff70a6, 0xffe14d],
+        ribPal: [0xffffff, 0xff85d0, 0xffe14d],
+        magicColor: 0xe0aaff,
+        rim: 0xff70a6
+      },
+      gold: {
+        bg: 0x181305,
+        fog: 0x181305,
+        treePal: [0xffe14d, 0xffd43b, 0xffea75, 0x9ef01a, 0xffffff],
+        ribPal: [0x9ef01a, 0xff595e, 0xffffff],
+        magicColor: 0x9ef01a,
+        rim: 0xffe14d
+      }
+    };
+
+    let currentTheme = (paramTheme && THEMES[paramTheme]) ? paramTheme : 'classic';
+
+    function applyTheme(name) {
+      currentTheme = name;
+      const th = THEMES[name];
+      scene.background = new THREE.Color(th.bg);
+      scene.fog.color.setHex(th.fog);
+      floorMagicMat.color.setHex(th.magicColor);
+      rimLight.color.setHex(th.rim);
+
+      const tc = treeGeo.attributes.color.array;
+      for (let i = 0; i < TREE_PARTICLES; i++) {
+        const c = new THREE.Color(th.treePal[i % th.treePal.length]);
+        tc[i * 3] = c.r; tc[i * 3 + 1] = c.g; tc[i * 3 + 2] = c.b;
+      }
+      treeGeo.attributes.color.needsUpdate = true;
+
+      const rc = ribGeo.attributes.color.array;
+      for (let i = 0; i < RIBBON_COUNT; i++) {
+        const c = new THREE.Color(th.ribPal[i % th.ribPal.length]);
+        rc[i * 3] = c.r; rc[i * 3 + 1] = c.g; rc[i * 3 + 2] = c.b;
+      }
+      ribGeo.attributes.color.needsUpdate = true;
+
+      document.querySelectorAll('[data-theme]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === name);
+      });
+    }
+    applyTheme(currentTheme);
+
+    // 13. Web Audio Music Box BGM (Jingle Bells)
+    let audioCtx = null;
+    let musicPlaying = false;
+    let musicTimer = null;
+    const MELODY = [
+      [659.25, 0.25], [659.25, 0.25], [659.25, 0.5],
+      [659.25, 0.25], [659.25, 0.25], [659.25, 0.5],
+      [659.25, 0.25], [783.99, 0.25], [523.25, 0.35], [587.33, 0.15], [659.25, 0.85],
+      [698.46, 0.25], [698.46, 0.25], [698.46, 0.35], [698.46, 0.15],
+      [698.46, 0.25], [659.25, 0.25], [659.25, 0.25], [659.25, 0.25],
+      [659.25, 0.25], [587.33, 0.25], [587.33, 0.25], [659.25, 0.25], [587.33, 0.5], [783.99, 0.5]
+    ];
+    let noteIdx = 0;
+
+    function playBellNote(freq, dur) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc2.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * 2, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.11, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + dur + 0.45);
+
+      osc.connect(gain);
+      osc2.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc2.start(now);
+      osc.stop(now + dur + 0.5);
+      osc2.stop(now + dur + 0.5);
+    }
+
+    function scheduleNextNote() {
+      if (!musicPlaying) return;
+      const [freq, dur] = MELODY[noteIdx % MELODY.length];
+      playBellNote(freq, dur);
+      noteIdx++;
+      musicTimer = setTimeout(scheduleNextNote, dur * 1000);
+    }
+
+    const musicBtn = document.getElementById('musicBtn');
+    musicBtn.addEventListener('click', () => {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      musicPlaying = !musicPlaying;
+      musicBtn.classList.toggle('active', musicPlaying);
+      if (musicPlaying) {
+        scheduleNextNote();
+        showToast('🎵 圣诞八音盒已开启～');
+      } else {
+        clearTimeout(musicTimer);
+        showToast('🔇 音乐已暂停');
+      }
+    });
+
+    // 14. Toast & Party Mode & Raycast Click Fireworks
+    const toastEl = document.getElementById('toast');
+    const QUOTES = [
+      '⚡ 别碰本尊圣诞树！圣诞快乐！',
+      '💧 思考中…今年送你啥礼物好呢…',
+      '🥋 吃本尊一记圣诞太极掌！',
+      '💚 绿眼睛盯紧你：今天必须开心！',
+      '🎄 叮咚！满树奶蛙祝你平安喜乐！'
+    ];
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastEl._t);
+      toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 2500);
+    }
+
+    let partyMode = false;
+    const partyBtn = document.getElementById('partyBtn');
+    partyBtn.addEventListener('click', () => {
+      partyMode = !partyMode;
+      partyBtn.classList.toggle('active', partyMode);
+      controls.autoRotateSpeed = partyMode ? 4.8 : 1.15;
+      spawn3DLightning(new THREE.Vector3((Math.random() - 0.5) * 4, 2.5, (Math.random() - 0.5) * 4));
+      spawn3DBurst(new THREE.Vector3(0, 4.2, 0));
+      showToast(partyMode ? '⚡ 本尊放电模式启动！全体奶蛙起跳！' : '😌 本尊收功，恢复优雅旋转');
+    });
+
+    // Click/tap canvas to trigger lightning + burst
+    let downPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+    });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 8) return;
+      const ndc = new THREE.Vector2(
+        (e.clientX / window.innerWidth) * 2 - 1,
+        -(e.clientY / window.innerHeight) * 2 + 1
+      );
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(ndc, camera);
+      const hitPt = new THREE.Vector3();
+      ray.ray.at(11.5, hitPt);
+      hitPt.y = Math.max(-0.5, Math.min(5.5, hitPt.y));
+      spawn3DLightning(hitPt);
+      spawn3DBurst(hitPt);
+      showToast(QUOTES[Math.floor(Math.random() * QUOTES.length)]);
+    });
+
+    document.querySelectorAll('[data-theme]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyTheme(btn.dataset.theme);
+        spawn3DBurst(new THREE.Vector3(0, 4.8, 0));
+      });
+    });
+
+    // 15. Share / Customize Modal
+    const shareModal = document.getElementById('shareModal');
+    const openShareBtns = [document.getElementById('shareBtn'), document.getElementById('openShareDock')];
+    const closeModal = document.getElementById('closeModal');
+    const copyLinkBtn = document.getElementById('copyLinkBtn');
+    const urlPreview = document.getElementById('urlPreview');
+
+    openShareBtns.forEach(b => b.addEventListener('click', () => {
+      shareModal.classList.add('open');
+      if (paramTo) document.getElementById('inputTo').value = paramTo;
+      if (paramFrom) document.getElementById('inputFrom').value = paramFrom;
+      if (paramMsg) document.getElementById('inputMsg').value = paramMsg;
+    }));
+    closeModal.addEventListener('click', () => shareModal.classList.remove('open'));
+    shareModal.addEventListener('click', (e) => {
+      if (e.target === shareModal) shareModal.classList.remove('open');
+    });
+
+    copyLinkBtn.addEventListener('click', async () => {
+      const to = document.getElementById('inputTo').value.trim();
+      const from = document.getElementById('inputFrom').value.trim();
+      const msg = document.getElementById('inputMsg').value.trim();
+      const url = new URL(window.location.href.split('?')[0]);
+      if (to) url.searchParams.set('to', to);
+      if (from) url.searchParams.set('from', from);
+      if (msg) url.searchParams.set('msg', msg);
+      if (currentTheme !== 'classic') url.searchParams.set('theme', currentTheme);
+
+      const finalUrl = url.toString();
+      urlPreview.textContent = finalUrl;
+      urlPreview.style.display = 'block';
+
+      try {
+        await navigator.clipboard.writeText(finalUrl);
+        showToast('✅ 专属转发链接已复制！快发给好友吧～');
+        copyLinkBtn.textContent = '✅ 已复制！可直接粘贴';
+        setTimeout(() => { copyLinkBtn.textContent = '✨ 生成并复制链接'; }, 2200);
+      } catch {
+        showToast('📋 链接已生成，长按下方链接复制即可～');
+      }
+    });
+
+    // 16. Animation Loop
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      controls.update();
+
+      // Magic circle & Boss Naiwa animation
+      floorMagic.rotation.z = t * (partyMode ? 1.2 : 0.25);
+      bossNaiwa.position.y = 6.05 + Math.sin(t * (partyMode ? 8 : 2.4)) * (partyMode ? 0.28 : 0.1);
+      bossNaiwa.rotation.y = Math.sin(t * 1.1) * 0.35;
+      if (bossNaiwa.userData.halo) bossNaiwa.userData.halo.rotation.z = -t * 0.7;
+      if (bossNaiwa.userData.star) bossNaiwa.userData.star.rotation.z = Math.sin(t * 2.5) * 0.18;
+
+      // Sprite Naiwas bobbing/jumping
+      for (const sp of naiwaSprites) {
+        const hop = partyMode
+          ? Math.abs(Math.sin(t * 8.5 + sp.userData.phase)) * 0.42
+          : Math.sin(t * 2.2 + sp.userData.phase) * 0.08;
+        sp.position.y = sp.userData.baseY + hop;
+      }
+
+      // Random lightning in party or magic mode
+      if ((partyMode && Math.random() < 0.16) || (currentTheme === 'magic' && Math.random() < 0.035)) {
+        const a = Math.random() * Math.PI * 2;
+        spawn3DLightning(new THREE.Vector3(Math.cos(a) * 3.2, 1.5 + Math.random() * 3.5, Math.sin(a) * 3.2));
+      }
+
+      // Snow animation
+      const sp = snowGeo.attributes.position.array;
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        sp[i * 3 + 1] -= snowVel[i] * (partyMode ? 1.8 : 1);
+        sp[i * 3] += Math.sin(t + i) * 0.004;
+        if (sp[i * 3 + 1] < -1.8) {
+          sp[i * 3 + 1] = 13.5;
+          sp[i * 3] = (Math.random() - 0.5) * 24;
+          sp[i * 3 + 2] = (Math.random() - 0.5) * 24;
+        }
+      }
+      snowGeo.attributes.position.needsUpdate = true;
+
+      // Update lightning bolts
+      for (let i = activeBolts.length - 1; i >= 0; i--) {
+        const b = activeBolts[i];
+        b.life -= 0.075;
+        b.line.material.opacity = Math.max(0, b.life);
+        if (b.life <= 0) {
+          scene.remove(b.line);
+          b.line.geometry.dispose();
+          b.line.material.dispose();
+          activeBolts.splice(i, 1);
+        }
+      }
+
+      // Update firework bursts
+      for (let i = activeBursts.length - 1; i >= 0; i--) {
+        const b = activeBursts[i];
+        b.life -= 0.022;
+        b.pts.material.opacity = Math.max(0, b.life);
+        const arr = b.pts.geometry.attributes.position.array;
+        for (let j = 0; j < b.vels.length; j++) {
+          arr[j * 3] += b.vels[j].x;
+          arr[j * 3 + 1] += b.vels[j].y;
+          arr[j * 3 + 2] += b.vels[j].z;
+          b.vels[j].y -= 0.0025;
+        }
+        b.pts.geometry.attributes.position.needsUpdate = true;
+        if (b.life <= 0) {
+          scene.remove(b.pts);
+          b.pts.geometry.dispose();
+          b.pts.material.dispose();
+          activeBursts.splice(i, 1);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
